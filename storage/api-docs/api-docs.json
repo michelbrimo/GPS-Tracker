@@ -1,0 +1,83 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "GPS Tracker Controller",
+        "description": "This is the API documentation for the Tracker Controller.",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/api/gps/receive": {
+            "post": {
+                "summary": "Store GPS location data",
+                "operationId": "a3c8579116c7900b779bebb2ab2e6d6d",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "imei": {
+                                        "description": "15-digits IMEI number",
+                                        "type": "string",
+                                        "example": "123456789012345"
+                                    },
+                                    "latitude": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 40.7128
+                                    },
+                                    "longitude": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": -74.006
+                                    },
+                                    "phone_number": {
+                                        "type": "string",
+                                        "example": "+1234567890"
+                                    },
+                                    "timestamp": {
+                                        "description": "in ISO",
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2024-01-15T10:30:00Z"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Location data successfully stored",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Location saved"
+                                        },
+                                        "device_id": {
+                                            "type": "integer",
+                                            "example": 123
+                                        },
+                                        "location_id": {
+                                            "type": "integer",
+                                            "example": 456
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

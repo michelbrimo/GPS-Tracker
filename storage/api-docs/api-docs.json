@@ -8,7 +8,10 @@
     "paths": {
         "/api/gps/receive": {
             "post": {
-                "summary": "Store GPS location data",
+                "tags": [
+                    "GPS"
+                ],
+                "description": "Receive the Device Location and store it, and it creates the device if not found",
                 "operationId": "a3c8579116c7900b779bebb2ab2e6d6d",
                 "requestBody": {
                     "required": true,
@@ -17,26 +20,47 @@
                             "schema": {
                                 "properties": {
                                     "imei": {
-                                        "description": "15-digits IMEI number",
+                                        "description": "15-digit IMEI number of the tracking device",
                                         "type": "string",
                                         "example": "123456789012345"
                                     },
                                     "latitude": {
+                                        "description": "Latitude coordinate (-90 to 90)",
                                         "type": "number",
                                         "format": "float",
                                         "example": 40.7128
                                     },
                                     "longitude": {
+                                        "description": "Longitude coordinate (-180 to 180)",
                                         "type": "number",
                                         "format": "float",
                                         "example": -74.006
                                     },
+                                    "speed": {
+                                        "description": "Speed in km/h",
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 65.5
+                                    },
+                                    "altitude": {
+                                        "description": "Altitude in meters above sea level",
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 50
+                                    },
+                                    "heading": {
+                                        "description": "Heading direction in degrees (0-360)",
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 180.5
+                                    },
                                     "phone_number": {
+                                        "description": "Phone number associated with the device",
                                         "type": "string",
                                         "example": "+1234567890"
                                     },
                                     "timestamp": {
-                                        "description": "in ISO",
+                                        "description": "UTC timestamp of the location reading",
                                         "type": "string",
                                         "format": "date-time",
                                         "example": "2024-01-15T10:30:00Z"
@@ -78,6 +102,332 @@
                     }
                 }
             }
+        },
+        "/api/gps/locations/{deviceId}": {
+            "get": {
+                "tags": [
+                    "GPS"
+                ],
+                "description": "Retrieves paginated GPS location history for a device with optional date filtering",
+                "operationId": "5bbb00a0f805bdafec9d14a53c1db340",
+                "parameters": [
+                    {
+                        "name": "deviceId",
+                        "in": "path",
+                        "description": "ID of the device to retrieve locations for",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 123
+                        }
+                    },
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "description": "Start date for filtering locations (YYYY-MM-DD)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2024-01-01"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "description": "End date for filtering locations (YYYY-MM-DD)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2024-01-15"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Number of items per page (max: 200)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 100,
+                            "maximum": 200,
+                            "minimum": 1,
+                            "example": 50
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "example": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Device Locations Fetched Successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "current_page": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer",
+                                                        "example": 1
+                                                    },
+                                                    "device_id": {
+                                                        "type": "integer",
+                                                        "example": 123
+                                                    },
+                                                    "latitude": {
+                                                        "type": "number",
+                                                        "format": "float",
+                                                        "example": 40.7128
+                                                    },
+                                                    "longitude": {
+                                                        "type": "number",
+                                                        "format": "float",
+                                                        "example": -74.006
+                                                    },
+                                                    "speed": {
+                                                        "type": "number",
+                                                        "format": "float",
+                                                        "example": 65.5
+                                                    },
+                                                    "altitude": {
+                                                        "type": "number",
+                                                        "format": "float",
+                                                        "example": 125.3
+                                                    },
+                                                    "heading": {
+                                                        "type": "number",
+                                                        "format": "float",
+                                                        "example": 180.5
+                                                    },
+                                                    "timestamp": {
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "example": "2024-01-15T10:30:00Z"
+                                                    },
+                                                    "created_at": {
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "example": "2024-01-15T10:30:00Z"
+                                                    },
+                                                    "updated_at": {
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "example": "2024-01-15T10:30:00Z"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "first_page_url": {
+                                            "type": "string",
+                                            "example": "http://example.com/gps/locations/123?page=1"
+                                        },
+                                        "from": {
+                                            "type": "integer",
+                                            "example": 1
+                                        },
+                                        "last_page": {
+                                            "type": "integer",
+                                            "example": 5
+                                        },
+                                        "last_page_url": {
+                                            "type": "string",
+                                            "example": "http://example.com/gps/locations/123?page=5"
+                                        },
+                                        "links": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "url": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "active": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "next_page_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "path": {
+                                            "type": "string",
+                                            "example": "http://example.com/gps/locations/123"
+                                        },
+                                        "per_page": {
+                                            "type": "integer",
+                                            "example": 50
+                                        },
+                                        "prev_page_url": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "to": {
+                                            "type": "integer",
+                                            "example": 50
+                                        },
+                                        "total": {
+                                            "type": "integer",
+                                            "example": 250
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/gps/devices": {
+            "get": {
+                "tags": [
+                    "GPS"
+                ],
+                "description": "Retrieves a list of all tracking devices with their most recent GPS location data",
+                "operationId": "03837ab0e2c72111d931e24bdea3b273",
+                "responses": {
+                    "200": {
+                        "description": "Successful operation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "properties": {
+                                            "id": {
+                                                "description": "Device ID",
+                                                "type": "integer",
+                                                "example": 1
+                                            },
+                                            "imei": {
+                                                "description": "15-digit IMEI number",
+                                                "type": "string",
+                                                "example": "123456789012345"
+                                            },
+                                            "name": {
+                                                "description": "Device name",
+                                                "type": "string",
+                                                "example": "Device 123456789012345"
+                                            },
+                                            "phone_number": {
+                                                "description": "Phone number associated with device",
+                                                "type": "string",
+                                                "example": "123456789012345"
+                                            },
+                                            "is_active": {
+                                                "description": "Device activation status (1 = active, 0 = inactive)",
+                                                "type": "string",
+                                                "example": "1"
+                                            },
+                                            "created_at": {
+                                                "description": "Device creation timestamp",
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "example": "2025-09-04T09:18:18.000000Z"
+                                            },
+                                            "updated_at": {
+                                                "description": "Device last update timestamp",
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "example": "2025-09-04T09:18:18.000000Z"
+                                            },
+                                            "latest_location": {
+                                                "properties": {
+                                                    "id": {
+                                                        "description": "Location ID",
+                                                        "type": "integer",
+                                                        "example": 2
+                                                    },
+                                                    "device_id": {
+                                                        "description": "Associated device ID",
+                                                        "type": "integer",
+                                                        "example": 1
+                                                    },
+                                                    "latitude": {
+                                                        "description": "Latitude coordinate",
+                                                        "type": "string",
+                                                        "example": "33.34540000"
+                                                    },
+                                                    "longitude": {
+                                                        "description": "Longitude coordinate",
+                                                        "type": "string",
+                                                        "example": "42.56430000"
+                                                    },
+                                                    "speed": {
+                                                        "description": "Speed in km/h",
+                                                        "type": "string",
+                                                        "example": "0.00"
+                                                    },
+                                                    "altitude": {
+                                                        "description": "Altitude in meters",
+                                                        "type": "string",
+                                                        "example": "10.00"
+                                                    },
+                                                    "heading": {
+                                                        "description": "Heading direction in degrees",
+                                                        "type": "integer",
+                                                        "example": 90
+                                                    },
+                                                    "timestamp": {
+                                                        "description": "Location timestamp",
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "example": "2025-09-04T09:24:39.000000Z"
+                                                    },
+                                                    "created_at": {
+                                                        "description": "Location creation timestamp",
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "example": "2025-09-04T09:24:41.000000Z"
+                                                    },
+                                                    "updated_at": {
+                                                        "description": "Location last update timestamp",
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "example": "2025-09-04T09:24:41.000000Z"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
-    }
+    },
+    "tags": [
+        {
+            "name": "GPS",
+            "description": "GPS"
+        }
+    ]
 }

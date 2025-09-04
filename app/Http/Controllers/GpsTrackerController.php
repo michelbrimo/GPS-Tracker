@@ -20,52 +20,23 @@ use Illuminate\Validation\ValidationException;
  */
 class GpsTrackerController extends Controller
 {
-    public function getLocations($deviceId, Request $request): JsonResponse
-    {
-        $request->validate([
-            'start_date' => 'sometimes|date',
-            'end_date' => 'sometimes|date|after_or_equal:start_date'
-        ]);
-
-        $query = GpsLocation::where('device_id', $deviceId)
-                            ->orderBy('timestamp', 'desc');
-
-        if ($request->has('start_date') && $request->has('end_date')) {
-            $query->whereBetween('timestamp', [
-                $request->start_date,
-                $request->end_date
-            ]);
-        }
-
-        $perPage = min($request->get('per_page', 100), 200); // Limit max per page to 200
-        $locations = $query->paginate($perPage);
-
-        return response()->json($locations);
-    }
 
     /**
-     * Get all devices with their latest location
-     */
-    public function getDevices(): JsonResponse
-    {
-        $devices = Device::with('latestLocation')->get();
-        
-        return response()->json($devices);
-    }
-
-
-/**
  * @OA\Post(
  *     path="/api/gps/receive",
- *     summary="Store GPS location data",
+ *     description="Receive the Device Location and store it, and it creates the device if not found",
+ *     tags={"GPS"},
  *     @OA\RequestBody(
  *         required=true,
  *         @OA\JsonContent(
- *             @OA\Property(property="imei", type="string", example="123456789012345", description="15-digits IMEI number"),
- *             @OA\Property(property="latitude", type="number", format="float", example=40.7128),
- *             @OA\Property(property="longitude", type="number", format="float", example=-74.0060),
- *             @OA\Property(property="phone_number", type="string", example="+1234567890"),
- *             @OA\Property(property="timestamp", type="string", format="date-time", example="2024-01-15T10:30:00Z", description="in ISO fromat")
+ *             @OA\Property(property="imei", type="string", example="123456789012345", description="15-digit IMEI number of the tracking device"),
+ *             @OA\Property(property="latitude", type="number", format="float", example=40.7128, description="Latitude coordinate (-90 to 90)"),
+ *             @OA\Property(property="longitude", type="number", format="float", example=-74.0060, description="Longitude coordinate (-180 to 180)"),
+ *             @OA\Property(property="speed", type="number", format="float", example=65.5, description="Speed in km/h"),
+ *             @OA\Property(property="altitude", type="number", format="float", example=50, description="Altitude in meters above sea level"),
+ *             @OA\Property(property="heading", type="number", format="float", example=180.5, description="Heading direction in degrees (0-360)"),
+ *             @OA\Property(property="phone_number", type="string", example="+1234567890", description="Phone number associated with the device"),
+ *             @OA\Property(property="timestamp", type="string", format="date-time", example="2024-01-15T10:30:00Z", description="UTC timestamp of the location reading")
  *         )
  *     ),
  *     @OA\Response(
@@ -157,4 +128,157 @@ class GpsTrackerController extends Controller
             ], 500);
         }
     }
+
+/**
+ * @OA\Get(
+ *     path="/api/gps/locations/{deviceId}",
+ *     description="Retrieves paginated GPS location history for a device with optional date filtering",
+ *     tags={"GPS"},
+ *     @OA\Parameter(
+ *         name="deviceId",
+ *         in="path",
+ *         required=true,
+ *         description="ID of the device to retrieve locations for",
+ *         @OA\Schema(type="integer", example=123)
+ *     ),
+ *     @OA\Parameter(
+ *         name="start_date",
+ *         in="query",
+ *         required=false,
+ *         description="Start date for filtering locations (YYYY-MM-DD)",
+ *         @OA\Schema(type="string", format="date", example="2024-01-01")
+ *     ),
+ *     @OA\Parameter(
+ *         name="end_date",
+ *         in="query",
+ *         required=false,
+ *         description="End date for filtering locations (YYYY-MM-DD)",
+ *         @OA\Schema(type="string", format="date", example="2024-01-15")
+ *     ),
+ *     @OA\Parameter(
+ *         name="per_page",
+ *         in="query",
+ *         required=false,
+ *         description="Number of items per page (max: 200)",
+ *         @OA\Schema(type="integer", minimum=1, maximum=200, default=100, example=50)
+ *     ),
+ *     @OA\Parameter(
+ *         name="page",
+ *         in="query",
+ *         required=false,
+ *         description="Page number",
+ *         @OA\Schema(type="integer", default=1, example=3)
+ *     ),
+ *     @OA\Response(
+ *         response=200,
+ *         description="Device Locations Fetched Successfully",
+ *         @OA\JsonContent(
+ *             type="object",
+ *             @OA\Property(property="current_page", type="integer", example=1),
+ *             @OA\Property(property="data", type="array",
+ *                 @OA\Items(
+ *                     type="object",
+ *                     @OA\Property(property="id", type="integer", example=1),
+ *                     @OA\Property(property="device_id", type="integer", example=123),
+ *                     @OA\Property(property="latitude", type="number", format="float", example=40.7128),
+ *                     @OA\Property(property="longitude", type="number", format="float", example=-74.0060),
+ *                     @OA\Property(property="speed", type="number", format="float", example=65.5),
+ *                     @OA\Property(property="altitude", type="number", format="float", example=125.3),
+ *                     @OA\Property(property="heading", type="number", format="float", example=180.5),
+ *                     @OA\Property(property="timestamp", type="string", format="date-time", example="2024-01-15T10:30:00Z"),
+ *                     @OA\Property(property="created_at", type="string", format="date-time", example="2024-01-15T10:30:00Z"),
+ *                     @OA\Property(property="updated_at", type="string", format="date-time", example="2024-01-15T10:30:00Z")
+ *                 )
+ *             ),
+ *             @OA\Property(property="first_page_url", type="string", example="http://example.com/gps/locations/123?page=1"),
+ *             @OA\Property(property="from", type="integer", example=1),
+ *             @OA\Property(property="last_page", type="integer", example=5),
+ *             @OA\Property(property="last_page_url", type="string", example="http://example.com/gps/locations/123?page=5"),
+ *             @OA\Property(property="links", type="array",
+ *                 @OA\Items(
+ *                     type="object",
+ *                     @OA\Property(property="url", type="string", nullable=true),
+ *                     @OA\Property(property="label", type="string"),
+ *                     @OA\Property(property="active", type="boolean")
+ *                 )
+ *             ),
+ *             @OA\Property(property="next_page_url", type="string", nullable=true),
+ *             @OA\Property(property="path", type="string", example="http://example.com/gps/locations/123"),
+ *             @OA\Property(property="per_page", type="integer", example=50),
+ *             @OA\Property(property="prev_page_url", type="string", nullable=true),
+ *             @OA\Property(property="to", type="integer", example=50),
+ *             @OA\Property(property="total", type="integer", example=250)
+ *         )
+ *     ),
+ * )
+ */
+    public function getLocations($deviceId, Request $request): JsonResponse
+    {
+        $request->validate([
+            'start_date' => 'sometimes|date',
+            'end_date' => 'sometimes|date|after_or_equal:start_date'
+        ]);
+
+        $query = GpsLocation::where('device_id', $deviceId)
+                            ->orderBy('timestamp', 'desc');
+
+        if ($request->has('start_date') && $request->has('end_date')) {
+            $query->whereBetween('timestamp', [
+                $request->start_date,
+                $request->end_date
+            ]);
+        }
+
+        $perPage = min($request->get('per_page', 100), 200); // Limit max per page to 200
+        $locations = $query->paginate($perPage, '*', 'page', $request->get('page', 1));
+
+        return response()->json($locations);
+    }
+
+/**
+ * @OA\Get(
+ *     path="/api/gps/devices",
+ *     description="Retrieves a list of all tracking devices with their most recent GPS location data",
+ *     tags={"GPS"},
+ *     @OA\Response(
+ *         response=200,
+ *         description="Successful operation",
+ *         @OA\JsonContent(
+ *             type="array",
+ *             @OA\Items(
+ *                 type="object",
+ *                 @OA\Property(property="id", type="integer", example=1, description="Device ID"),
+ *                 @OA\Property(property="imei", type="string", example="123456789012345", description="15-digit IMEI number"),
+ *                 @OA\Property(property="name", type="string", example="Device 123456789012345", description="Device name"),
+ *                 @OA\Property(property="phone_number", type="string", example="123456789012345", description="Phone number associated with device"),
+ *                 @OA\Property(property="is_active", type="string", example="1", description="Device activation status (1 = active, 0 = inactive)"),
+ *                 @OA\Property(property="created_at", type="string", format="date-time", example="2025-09-04T09:18:18.000000Z", description="Device creation timestamp"),
+ *                 @OA\Property(property="updated_at", type="string", format="date-time", example="2025-09-04T09:18:18.000000Z", description="Device last update timestamp"),
+ *                 @OA\Property(
+ *                     property="latest_location",
+ *                     type="object",
+ *                     @OA\Property(property="id", type="integer", example=2, description="Location ID"),
+ *                     @OA\Property(property="device_id", type="integer", example=1, description="Associated device ID"),
+ *                     @OA\Property(property="latitude", type="string", example="33.34540000", description="Latitude coordinate"),
+ *                     @OA\Property(property="longitude", type="string", example="42.56430000", description="Longitude coordinate"),
+ *                     @OA\Property(property="speed", type="string", example="0.00", description="Speed in km/h"),
+ *                     @OA\Property(property="altitude", type="string", example="10.00", description="Altitude in meters"),
+ *                     @OA\Property(property="heading", type="integer", example=90, description="Heading direction in degrees"),
+ *                     @OA\Property(property="timestamp", type="string", format="date-time", example="2025-09-04T09:24:39.000000Z", description="Location timestamp"),
+ *                     @OA\Property(property="created_at", type="string", format="date-time", example="2025-09-04T09:24:41.000000Z", description="Location creation timestamp"),
+ *                     @OA\Property(property="updated_at", type="string", format="date-time", example="2025-09-04T09:24:41.000000Z", description="Location last update timestamp")
+ *                 )
+ *             )
+ *         )
+ *     ),
+ * )
+ */
+    public function getDevices(): JsonResponse
+    {
+        $devices = Device::with('latestLocation')->get();
+        
+        return response()->json($devices);
+    }
+
+
 }
